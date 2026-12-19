@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17251e">
+<title>Wild Island — Survival 3D</title>
+<style>
+:root{--glass:rgba(12,22,19,.78);--line:rgba(255,255,255,.19);--gold:#d8aa59}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#14251e;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);border-radius:12px;padding:8px 11px;font-size:12px;line-height:1.55;box-shadow:0 4px 18px #0003}
+#hud{position:fixed;top:max(9px,env(safe-area-inset-top));left:9px;right:9px;display:flex;justify-content:space-between;align-items:flex-start;gap:7px;pointer-events:none}
+#hud b{font-size:13px;letter-spacing:.5px}#stats{min-width:100px;text-align:right}
+#healthbar{height:5px;width:95px;background:#ffffff35;border-radius:8px;margin-top:3px;overflow:hidden}#healthfill{height:100%;width:100%;background:#df6656}
+#notice{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+#controls{position:fixed;left:12px;right:12px;bottom:max(13px,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+#joyzone{width:142px;height:142px;position:relative;pointer-events:auto;touch-action:none}
+#joybase{position:absolute;inset:7px;border:2px solid #ffffff68;border-radius:50%;background:#17282077;box-shadow:inset 0 0 20px #0005}
+#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#eee4ce,#a89b7f);border:2px solid #fff;left:45px;top:45px;box-shadow:0 4px 12px #0008}
+#joylabel{position:absolute;inset:0;display:grid;place-items:center;color:#ffffff55;font-size:10px;font-weight:800;letter-spacing:1px;pointer-events:none}
+.actions{display:flex;flex-direction:column;gap:8px;align-items:end;pointer-events:auto}
+.actionrow{display:flex;gap:7px;align-items:end}
+button{border:1px solid #ffffff55;border-radius:11px;padding:12px 13px;background:#344d41;color:white;font-weight:850;font-size:11px;box-shadow:0 3px 10px #0005;touch-action:manipulation;min-height:43px}
+button:active,button.active{filter:brightness(1.3);transform:scale(.97)}
+#collect{background:#b47b31}#jump{background:#526e9a}#build{background:#456d8c}#sprint{background:#3e604b}
+#hint{position:fixed;left:50%;bottom:177px;transform:translateX(-50%);background:#101b1dcc;border:1px solid var(--line);border-radius:20px;padding:6px 11px;font-size:10px;white-space:nowrap;pointer-events:none;opacity:.85}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:300;color:#fff;text-shadow:0 1px 5px #000;pointer-events:none}
+#start{position:fixed;inset:0;background:linear-gradient(180deg,#163d34dc,#101a1aeF);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#startbox{max-width:340px}#start h1{font-size:30px;margin:4px 0;letter-spacing:1px}#start p{font-size:13px;line-height:1.6;color:#e0e8df}
+#play{background:var(--gold);color:#20190e;padding:15px 40px;font-size:16px;min-height:48px}
+#help{font-size:11px;color:#d0d9d3}
+#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#14251e;text-align:center;padding:24px}
+@media(min-width:700px){#joyzone{width:155px;height:155px}#knob{left:51px;top:51px}#controls{max-width:900px;margin:auto}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><b>🏝 WILD ISLAND</b><br><span id="day">ДЕНЬ 1</span> · <span id="weather">ЯСНО</span><br>❤️ <span id="hp">100</span><div id="healthbar"><div id="healthfill"></div></div></div>
+ <div class="panel" id="stats">🪵 <b id="wood">0</b><br>🪨 <b id="stone">0</b><br>🏠 <b id="baselevel">0</b></div>
+</div>
+<div id="crosshair">+</div><div id="notice"></div><div id="hint">Левый джойстик — ходьба · Правая часть — обзор</div>
+<div id="controls">
+ <div id="joyzone"><div id="joybase"></div><div id="knob"></div><div id="joylabel">MOVE</div></div>
+ <div class="actions">
+  <div class="actionrow"><button id="sprint">🏃 БЕГ</button><button id="jump">⬆ ПРЫЖОК</button></div>
+  <div class="actionrow"><button id="collect">⛏ СОБРАТЬ</button><button id="build">🏠 БАЗА</button></div>
+ </div>
+</div>
+<div id="start"><div id="startbox"><div style="font-size:55px">🏝️</div><div style="font-size:11px;letter-spacing:5px;color:#d9bd7a">SURVIVAL EXPERIENCE</div><h1>WILD ISLAND</h1><p>Остров ждёт. Исследуй лес, добывай ресурсы и построй первое убежище.</p><button id="play">НАЧАТЬ ИГРУ</button><p id="help">◉ Левый джойстик — движение<br>◉ Свайп по правой части — поворот камеры<br>◉ Прыжок, бег и сбор ресурсов</p><p style="font-size:10px;color:#b8c5bc">Для 3D-графики нужен интернет и браузер с WebGL.</p></div></div>
+<div id="loading"><div><div style="font-size:35px">🌴</div><b>ЗАГРУЗКА ОСТРОВА…</b><p style="font-size:12px">Проверь подключение к интернету</p></div></div>
+<script type="module">
+const startScreen=document.getElementById('start');
+try{
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+const $=id=>document.getElementById(id),root=$('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8dc);scene.fog=new THREE.Fog(0x91c8dc,42,115);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdaf0ff,0x59613a,2.1));
+const sun=new THREE.DirectionalLight(0xffedc9,2.2);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const mat=(c,r=.92)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x527b3d),sand=mat(0xcbb783),bark=mat(0x62442b),leaf=mat(0x235b35),leaf2=mat(0x367b43),rockmat=mat(0x777e7c),sea=mat(0x287e9d,.35),woodmat=mat(0x987044);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(150,150),grass);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const beach=new THREE.Mesh(new THREE.CircleGeometry(15,48),sand);beach.rotation.x=-Math.PI/2;beach.position.y=.018;scene.add(beach);
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(300,300),sea);ocean.rotation.x=-Math.PI/2;ocean.position.y=-.16;scene.add(ocean);
+// subtle ground patches
+for(let i=0;i<100;i++){let p=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.55,7),mat(i%2?0x496e38:0x688749));p.rotation.x=-Math.PI/2;p.position.set((Math.random()-.5)*125,.025,(Math.random()-.5)*125);scene.add(p)}
+const resources=[];
+function addTree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,2.5,7),bark);trunk.position.y=1.25;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.3-i*.18,2.15,7),i===1?leaf2:leaf);c.position.y=2.7+i*.73;c.castShadow=true;g.add(c)}scene.add(g);resources.push({group:g,type:'tree',x,z})}
+function addRock(x,z){const g=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,1),rockmat);g.position.set(x,.48,z);g.scale.set(1.2,.72,.95);g.rotation.set(Math.random(),Math.random(),Math.random());g.castShadow=true;g.receiveShadow=true;scene.add(g);resources.push({group:g,type:'rock',x,z})}
+let seed=9347;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let i=0;i<110;i++){let a=rand()*Math.PI*2,r=15+rand()*45;addTree(Math.cos(a)*r,Math.sin(a)*r)}
+for(let i=0;i<43;i++){let a=rand()*Math.PI*2,r=16+rand()*40;addRock(Math.cos(a)*r,Math.sin(a)*r)}
+// distant hills, small island silhouettes and clouds
+for(let i=0;i<22;i++){let a=i/22*Math.PI*2,h=12+rand()*17;let hill=new THREE.Mesh(new THREE.ConeGeometry(7+rand()*8,h,7),mat(0x526d55));hill.position.set(Math.cos(a)*70,h/2-1,Math.sin(a)*70);scene.add(hill)}
+for(let i=0;i<9;i++){let c=new THREE.Group();for(let j=0;j<4;j++){let p=new THREE.Mesh(new THREE.SphereGeometry(1.1+rand()*1.1,9,7),mat(0xf1f4ef));p.position.set(j*1.5,rand(),rand());c.add(p)}c.position.set(rand()*100-50,18+rand()*7,rand()*100-50);scene.add(c)}
+// a small abandoned hut landmark
+const hut=new THREE.Group();const hutWall=new THREE.Mesh(new THREE.BoxGeometry(3.5,2.2,2.8),mat(0x765638));hutWall.position.y=1.1;hut.add(hutWall);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.7,1.7,4),mat(0x4d3929));roof.position.y=3;roof.rotation.y=Math.PI/4;hut.add(roof);hut.position.set(-13,0,-18);scene.add(hut);
+let px=0,pz=8,yaw=0,pitch=0,vy=0,grounded=true,wood=0,stone=0,base=0,day=1,health=100,started=false;
+let joyX=0,joyY=0,joyId=null,lookId=null,lastX=0,lastY=0,sprint=false,toastTimer,elapsed=0;
+function msg(t){$('notice').textContent=t;$('notice').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').style.opacity=0,1900)}
+function hud(){$('wood').textContent=wood;$('stone').textContent=stone;$('baselevel').textContent=base;$('hp').textContent=health;$('healthfill').style.width=health+'%';$('day').textContent='ДЕНЬ '+day}
+function gather(){let target=null,best=3.4;for(const o of resources){let d=Math.hypot(o.x-px,o.z-pz),a=Math.atan2(o.x-px,-(o.z-pz))-yaw;while(a>Math.PI)a-=2*Math.PI;while(a< -Math.PI)a+=2*Math.PI;if(d<best&&Math.abs(a)<.9){best=d;target=o}}if(!target){msg('Подойди ближе и наведи взгляд на ресурс');return}scene.remove(target.group);resources.splice(resources.indexOf(target),1);if(target.type==='tree'){wood+=3;msg('🌲 +3 дерева')}else{stone+=2;msg('🪨 +2 камня')}hud()}
+function build(){if(wood<8||stone<5){msg('Для базы нужно 8 дерева и 5 камня');return}wood-=8;stone-=5;base++;const b=new THREE.Group();for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(3.3,1,.2),woodmat);w.position.set(Math.sin(i*Math.PI/2)*1.6,.5,Math.cos(i*Math.PI/2)*1.6);w.rotation.y=i*Math.PI/2;b.add(w)}const r=new THREE.Mesh(new THREE.ConeGeometry(2.7,1.5,4),mat(0x68472d));r.position.y=1.8;r.rotation.y=Math.PI/4;b.add(r);b.position.set(px,0,pz-4);scene.add(b);msg('🏠 Убежище построено!');hud()}
+$('collect').onclick=gather;$('build').onclick=build;
+$('play').onclick=()=>{started=true;startScreen.style.display='none';msg('Добро пожаловать на остров!')};
+// joystick: fixed-radius virtual stick, pointer capture prevents losing touch
+const joy=$('joyzone'),knob=$('knob');
+function joyMove(e){const r=joy.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),m=43;if(d>m){x=x/d*m;y=y/d*m}joyX=x/m;joyY=y/m;knob.style.left=(45+x)+'px';knob.style.top=(45+y)+'px'}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(joyId===e.pointerId)joyMove(e)});
+function joyEnd(){joyId=null;joyX=joyY=0;knob.style.left='45px';knob.style.top='45px'}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);joy.addEventListener('lostpointercapture',joyEnd);
+// look control only on the 3D view, so buttons and joystick never steal camera input
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.button===0&&started)renderer.domElement.requestPointerLock?.();return}lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(lookId===e.pointerId){yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-1.12,Math.min(1.12,pitch-(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.002;pitch=Math.max(-1.12,Math.min(1.12,pitch-e.movementY*.002))}});
+$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true;$('sprint').classList.add('active')});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprint').addEventListener(ev,()=>{sprint=false;$('sprint').classList.remove('active')}));
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(grounded&&started){vy=7;grounded=false}});
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);resize();
+addEventListener('keydown',e=>{if(e.code==='KeyE')gather();if(e.code==='Space'&&grounded){vy=7;grounded=false}});
+let prev=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;if(started){const speed=sprint?8.3:4.5;const forward=-joyY*speed*dt,side=joyX*speed*dt;const nx=px-Math.sin(yaw)*forward+Math.cos(yaw)*side,nz=pz-Math.cos(yaw)*forward-Math.sin(yaw)*side;if(Math.abs(nx)<68)px=nx;if(Math.abs(nz)<68)pz=nz;vy-=18*dt;camera.position.y+=vy*dt;if(camera.position.y<=1.7){camera.position.y=1.7;vy=0;grounded=true}camera.position.x=px;camera.position.z=pz;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);elapsed+=dt;if(elapsed>90){elapsed=0;day++;health=Math.max(0,health-2);hud();msg('🌙 Наступил новый день')}}renderer.render(scene,camera)}
+requestAnimationFrame(animate);hud();
+}catch(err){console.error(err);$('loading').style.display='flex';$('start').style.display='none';}
+</script>
+</body>
+</html>
